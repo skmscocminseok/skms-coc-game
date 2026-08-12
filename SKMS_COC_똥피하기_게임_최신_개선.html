@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SKMS COC — 실패를 피하라!</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;background:#0b1020}
+body{display:flex;align-items:center;justify-content:center}#wrap{position:relative;width:min(100vw,520px);height:min(100vh,820px);background:linear-gradient(#111936,#070b17);overflow:hidden}
+canvas{display:block;width:100%;height:100%}.hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;color:#fff;font-weight:800;font-size:16px;pointer-events:none}
+.pill{background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.14);padding:8px 12px;border-radius:999px}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(3,6,16,.76);padding:24px}
+.card{width:min(90%,390px);text-align:center;color:white;background:rgba(17,25,54,.94);border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:28px;box-shadow:0 20px 70px rgba(0,0,0,.45)}
+h1{margin:0 0 10px;font-size:32px}p{line-height:1.6;color:#cbd3ec;margin:8px 0 20px}
+button{border:0;border-radius:14px;padding:13px 24px;font-size:17px;font-weight:900;cursor:pointer;background:#66e3a5;color:#07140e}
+#controls{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:18px}.ctrl{width:74px;height:58px;border-radius:18px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.10);color:#fff;font-size:27px;font-weight:900;touch-action:none;user-select:none}.hint{font-size:13px;color:#9da9c9;margin-top:15px}
+
+.help-btn{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font-size:20px;font-weight:900;cursor:pointer;z-index:3}
+.help-btn:hover{background:rgba(102,227,165,.18);border-color:#66e3a5}
+.help-modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,6,16,.86);padding:20px;z-index:10}
+.help-card{position:relative;width:min(92%,420px);max-height:86%;overflow:auto;color:#fff;background:#111936;border:1px solid rgba(255,255,255,.16);border-radius:22px;padding:24px 20px;box-shadow:0 20px 70px rgba(0,0,0,.55)}
+.help-card h2{margin:0 38px 8px 0;font-size:24px}.help-card>p{color:#bfc9e2;font-size:13px;margin:0 0 15px}
+.help-close{position:absolute;top:12px;right:14px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.09);color:#fff;font-size:20px;font-weight:800;cursor:pointer}
+.power-list{display:flex;flex-direction:column;gap:9px}.power-row{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.power-dot{width:12px;height:12px;border-radius:50%;flex:0 0 12px}.power-row b{font-size:14px}.power-row span{font-size:12px;color:#cbd3ec;line-height:1.4}
+
+</style></head><body><div id="wrap"><canvas id="game"></canvas>
+<div class="hud"><div class="pill">점수 <span id="score">0</span><div id="rank" style="font-size:11px;color:#9decc4;margin-top:2px">현재 단계: 수습</div></div><div class="pill">❤️ <span id="hp">3</span></div><div class="pill">최고 <span id="best">0</span></div></div>
+<div id="overlay"><div class="card">
+<button class="help-btn" id="helpBtn" aria-label="아이템 효과 보기">?</button>
+<h1 id="title">SKMS COC</h1><p id="message">떨어지는 <b>SKMS COC</b>를 먹고<br><b>성희롱 · 직장내 괴롭힘 · 폭행 · 우울증</b>은 피하세요!</p>
+<button id="start">게임 시작</button><div class="hint">← → 또는 A / D · 모바일은 아래 버튼</div>
+</div></div>
+<div class="help-modal" id="helpModal">
+  <div class="help-card">
+    <button class="help-close" id="helpClose" aria-label="닫기">×</button>
+    <h2>🎁 아이템 효과</h2>
+    <p>게임 중 가끔 떨어지는 아이템입니다. 먹으면 아래 효과가 적용됩니다.</p>
+    <div class="power-list">
+      <div class="power-row"><i class="power-dot" style="background:#ffd166"></i><div><b>Bar Raising</b><br><span>5초 동안 SKMS COC 기본 점수 <strong>2점 → 4점</strong></span></div></div>
+      <div class="power-row"><i class="power-dot" style="background:#5ecbff"></i><div><b>Data Driven</b><br><span>5초 동안 <strong>SKMS COC와 점수 아이템</strong>을 자석처럼 끌어옵니다.</span></div></div>
+      <div class="power-row"><i class="power-dot" style="background:#55e6a0"></i><div><b>One Team</b><br><span>5초 동안 <strong>SKMS COC만</strong> 떨어집니다.</span></div></div>
+      <div class="power-row"><i class="power-dot" style="background:#c58cff"></i><div><b>Innovation</b><br><span>10초 동안 캐릭터가 작아지고 <strong>피격 범위가 감소</strong>합니다.</span></div></div>
+      <div class="power-row"><i class="power-dot" style="background:#ff9f68"></i><div><b>Customer Focus</b><br><span>10초 동안 <strong>이동속도가 증가</strong>합니다.</span></div></div>
+      <div class="power-row"><i class="power-dot" style="background:#fff36b"></i><div><b>Perfection</b><br><span>5초 동안 <strong>무적</strong>이 됩니다.</span></div></div>
+    </div>
+  </div>
+</div>
+<div id="controls"><button class="ctrl" id="left">←</button><button class="ctrl" id="right">→</button></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),wrap=document.getElementById('wrap');
+const rankEl=document.getElementById('rank');
+const scoreEl=document.getElementById('score'),hpEl=document.getElementById('hp'),bestEl=document.getElementById('best'),overlay=document.getElementById('overlay'),title=document.getElementById('title'),message=document.getElementById('message'),startBtn=document.getElementById('start');
+const helpBtn=document.getElementById('helpBtn'),helpModal=document.getElementById('helpModal'),helpClose=document.getElementById('helpClose');
+let W=520,H=820,dpr=1,last=0,running=false,score=0,hp=3,best=Number(localStorage.skmsBest||0),items=[],particles=[],keys={left:false,right:false},spawnTimer=0,elapsed=0,shake=0;
+let player={x:W/2,y:H-105,w:92,h:34,speed:390,baseW:92,baseH:34};
+const promotionItems=[
+  {name:'Bar Raising',key:'bar',duration:5,color:'#ffd166'},
+  {name:'Data Driven',key:'magnet',duration:5,color:'#5ecbff'},
+  {name:'One Team',key:'green',duration:5,color:'#55e6a0'},
+  {name:'Innovation',key:'small',duration:10,color:'#c58cff'},
+  {name:'Customer Focus',key:'speed',duration:10,color:'#ff9f68'},
+  {name:'Perfection',key:'invincible',duration:5,color:'#fff36b'}
+];
+let activePowerups={}, achievement=null, bonusMilestones=new Set();
+let powerupTimer=0, powerupDrops=0, normalSpawnCount=0, criticalSpawnCount=0, careerMilestones=new Set();bestEl.textContent=best;
+function resize(){const r=wrap.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);W=r.width;H=r.height;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);player.y=H-105;player.x=Math.max(player.w/2,Math.min(W-player.w/2,player.x))}
+addEventListener('resize',resize);resize();function rand(a,b){return Math.random()*(b-a)+a}
+function spawn(){
+  const forceGreen=activePowerups.green;
+  const bad=!forceGreen && Math.random()<.38;
+  const badWords=['성희롱','직장내 괴롭힘','폭행','우울증'];
+  const text=bad?badWords[Math.floor(Math.random()*badWords.length)]:'SKMS COC';
+  const w=bad?Math.max(82,text.length*15+28):112;
+  items.push({kind:'normal',x:rand(w/2,W-w/2),y:-35,w,h:34,text,bad,vy:rand(175,245)+elapsed*2.1,rot:rand(-.05,.05)});
+}
+function spawnPowerup(){
+  const p=promotionItems[Math.floor(Math.random()*promotionItems.length)];
+  const w=Math.max(105,p.name.length*15+35);
+  items.push({kind:'powerup',power:p.key,text:p.name,x:rand(w/2,W-w/2),y:-38,w,h:38,vy:rand(125,175)+elapsed*1.2,rot:0});
+  powerupDrops++;
+  powerupTimer=rand(12,20);
+}
+function spawnCritical(){
+  const text='기술유출',w=112;
+  items.push({kind:'critical',x:rand(w/2,W-w/2),y:-42,w,h:40,text,vy:rand(105,135)+elapsed*.8,rot:rand(-.025,.025),pulse:0});
+}
+function burst(x,y,bad){for(let i=0;i<12;i++)particles.push({x,y,vx:rand(-130,130),vy:rand(-170,-30),life:.55,max:.55,bad})}
+function hit(a,b){
+  const scale=a.isSmall?0.22:0.34;
+  const ax=a.w*scale, ay=a.h*scale, bx=b.w*.34, by=b.h*.34;
+  return a.x+ax>b.x-bx&&a.x-ax<b.x+bx&&a.y+ay>b.y-by&&a.y-ay<b.y+by
+}
+function currentRank(s){
+  if(s>=1000)return '사장';
+  if(s>=900)return 'CL5';
+  if(s>=700)return 'CL4';
+  if(s>=500)return 'CL3';
+  if(s>=300)return 'CL2';
+  if(s>=100)return '수습종료';
+  return '수습';
+}
+function updateRank(){rankEl.textContent='현재 단계: '+currentRank(score);}
+
+function reset(){score=0;hp=3;elapsed=0;items=[];particles=[];spawnTimer=.3;shake=0;player.x=W/2;activePowerups={};achievement=null;
+bonusMilestones=new Set();careerMilestones=new Set();powerupTimer=0;powerupDrops=0;normalSpawnCount=0;criticalSpawnCount=0;
+player.w=player.baseW;player.h=player.baseH;scoreEl.textContent=score;hpEl.textContent=hp}
+function startGame(){reset();running=true;overlay.style.display='none';last=performance.now();requestAnimationFrame(loop)}
+function gameOver(){running=false;if(score>best){best=score;localStorage.skmsBest=best;bestEl.textContent=best}title.textContent='GAME OVER';
+message.innerHTML=`최종 점수 <b>${score}</b><br>최고 기록 <b>${best}</b><div style="margin-top:14px;font-size:13px;color:#cbd3ec;line-height:1.7">직장 내 윤리·인권 문제로 도움이 필요하면<br><b>SK 윤리경영 사이트</b>에서 제보 또는 상담을 요청해 주세요.</div><a href="https://ethics.sk.co.kr/" target="_blank" rel="noopener" style="display:inline-block;margin-top:12px;padding:9px 14px;border-radius:10px;background:#66e3a5;color:#07140e;font-weight:900;text-decoration:none;pointer-events:auto">제보·상담 요청하기</a>`;
+startBtn.textContent='다시 시작';overlay.style.display='flex'}
+function activatePowerup(p){
+  activePowerups[p.key]=p.duration;
+  achievement={text:p.name,life:2.0,max:2.0};
+  if(p.key==='small'){player.isSmall=true;player.w=62;player.h=24}
+}
+function updatePowerups(dt){
+  for(const k of Object.keys(activePowerups)){
+    activePowerups[k]-=dt;
+    if(activePowerups[k]<=0)delete activePowerups[k];
+  }
+  if(!activePowerups.small){player.isSmall=false;player.w=player.baseW;player.h=player.baseH}
+  if(achievement){achievement.life-=dt;if(achievement.life<=0)achievement=null}
+}
+function update(dt){
+  elapsed+=dt;
+  updatePowerups(dt);
+
+  const dir=(keys.right?1:0)-(keys.left?1:0);
+  const moveSpeed=player.speed*(activePowerups.speed?1.75:1);
+  player.x+=dir*moveSpeed*dt;
+  player.x=Math.max(player.w/2,Math.min(W-player.w/2,player.x));
+
+  spawnTimer-=dt;
+  const interval=Math.max(.22,.68-elapsed*.009);
+  if(spawnTimer<=0){
+    spawn();
+    normalSpawnCount++;
+    criticalSpawnCount++;
+    if(Math.random()<Math.min(.36,elapsed/105)){
+      spawn();
+      normalSpawnCount++;
+      criticalSpawnCount++;
+    }
+    if(normalSpawnCount>=30){
+      spawnPowerup();
+      normalSpawnCount=0;
+    }
+    if(criticalSpawnCount>=100){
+      spawnCritical();
+      criticalSpawnCount=0;
+    }
+    spawnTimer=interval;
+  }
+
+  for(let i=items.length-1;i>=0;i--){
+    const o=items[i];
+    if(o.kind==='critical'){
+      o.y+=o.vy*dt;o.rot+=dt*.18;o.pulse+=dt*5;
+      if(hit(player,o)){
+        if(!activePowerups.invincible){
+          hp=Math.max(0,hp-2);hpEl.textContent=hp;shake=.38;
+          achievement={text:'⚠ 기술유출 · HP -2',life:2.2,max:2.2};
+        }
+        burst(o.x,o.y,true);items.splice(i,1);
+        if(hp<=0){gameOver();return}
+        continue;
+      }
+    } else if(o.kind==='powerup'){
+      if(activePowerups.magnet){
+        const dx=player.x-o.x, dy=player.y-o.y;
+        const d=Math.hypot(dx,dy);
+        if(d<230){
+          o.x+=(dx/Math.max(d,1))*430*dt;
+          o.y+=(dy/Math.max(d,1))*430*dt;
+        }
+      }
+      o.y+=o.vy*dt;
+      if(hit(player,o)){
+        const p=promotionItems.find(x=>x.key===o.power);
+        if(p)activatePowerup(p);
+        items.splice(i,1);
+        continue;
+      }
+    } else {
+      if(activePowerups.magnet && !o.bad){
+        const dx=player.x-o.x, dy=player.y-o.y;
+        const d=Math.hypot(dx,dy);
+        if(d<230){
+          o.x+=(dx/Math.max(d,1))*430*dt;
+          o.y+=(dy/Math.max(d,1))*430*dt;
+        }
+      }
+      o.y+=o.vy*dt;
+      o.rot+=dt*(o.bad?-.8:.5);
+      if(hit(player,o)){
+        if(o.bad){
+          if(!activePowerups.invincible){
+            hp--;hpEl.textContent=hp;shake=.22;
+          }
+        } else {
+          const points=activePowerups.bar?4:2;
+          score+=points;
+          scoreEl.textContent=score;
+          updateRank();
+
+          const careerTitles={100:'수습종료',300:'CL2',500:'CL3',700:'CL4',900:'CL5',1000:'사장'};
+          if(careerTitles[score] && !careerMilestones.has(score)){
+            careerMilestones.add(score);
+            achievement={text:careerTitles[score],life:2.4,max:2.4};
+          }
+
+          if(score>=200 && score%200===0 && !bonusMilestones.has(score)){
+            bonusMilestones.add(score);
+            hp=Math.min(3,hp+1);
+            hpEl.textContent=hp;
+            achievement={text:'성과금 획득 · HP +1',life:2.4,max:2.4};
+          }
+        }
+        burst(o.x,o.y,o.bad);items.splice(i,1);
+        if(hp<=0){gameOver();return}
+      }
+    }
+    if(o.y>H+60)items.splice(i,1);
+  }
+
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;
+    if(p.life<=0)particles.splice(i,1);
+  }
+  shake=Math.max(0,shake-dt);
+}
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()}
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const rank=currentRank(score);
+  const stageBg={
+    '수습':['#141d42','#080b18'],
+    '수습종료':['#153b35','#071714'],
+    'CL2':['#202f55','#0a1020'],
+    'CL3':['#3a284f','#120b1b'],
+    'CL4':['#4a3524','#170e08'],
+    'CL5':['#4b252c','#17090c'],
+    '사장':['#4a3a12','#130f04']
+  }[rank]||['#141d42','#080b18'];
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,stageBg[0]);g.addColorStop(1,stageBg[1]);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='rgba(255,255,255,.16)';
+  for(let i=0;i<45;i++)ctx.fillRect((i*97)%W,(i*53)%H,2,2);
+  ctx.fillStyle='rgba(102,227,165,.08)';ctx.fillRect(0,H-145,W,145);
+  ctx.fillStyle='rgba(255,255,255,.12)';ctx.font='800 13px system-ui';ctx.textAlign='right';
+  ctx.fillText(rank,W-16,52);
+
+  const sx=shake?rand(-6,6):0,sy=shake?rand(-4,4):0;ctx.save();ctx.translate(sx,sy);
+
+  for(const o of items){
+    ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rot);
+    if(o.kind==='critical'){
+      const pulse=.78+.22*Math.sin(o.pulse);
+      ctx.shadowColor='rgba(255,30,45,.95)';ctx.shadowBlur=20*pulse;
+      ctx.fillStyle='#17050a';rr(-o.w/2,-o.h/2,o.w,o.h,12);
+      ctx.shadowBlur=0;ctx.strokeStyle=`rgba(255,55,70,${.75+.25*Math.sin(o.pulse)})`;ctx.lineWidth=3;ctx.stroke();
+      ctx.fillStyle='#ff3347';ctx.font='900 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('⚠ '+o.text,0,0);
+      ctx.fillStyle='rgba(255,255,255,.65)';ctx.font='800 9px system-ui';ctx.fillText('CRITICAL · HP -2',0,16);
+    }else if(o.kind==='powerup'){
+      const p=promotionItems.find(x=>x.key===o.power);
+      ctx.fillStyle=p?.color||'#fff';rr(-o.w/2,-o.h/2,o.w,o.h,13);
+      ctx.fillStyle='#10182f';ctx.font='900 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('★ '+o.text,0,1);
+    }else{
+      ctx.fillStyle=o.bad?'#ff5f6d':'#55e6a0';rr(-o.w/2,-o.h/2,o.w,o.h,11);
+      ctx.fillStyle=o.bad?'#4d0c15':'#063c28';ctx.font='900 15px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.text,0,1);
+    }
+    ctx.restore();
+  }
+
+  // 방진복 캐릭터
+  ctx.save();ctx.translate(player.x,player.y);
+  ctx.fillStyle='#eef3f7';rr(-27,-9,54,25,10);
+  ctx.strokeStyle='#aab6c4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(0,14);ctx.stroke();
+  ctx.fillStyle='#dfe7ee';ctx.beginPath();ctx.arc(0,-20,15,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#b9c6d2';ctx.beginPath();ctx.arc(0,-21,12,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#27354a';rr(-9,-24,18,8,4);
+  ctx.fillStyle='#66e3a5';ctx.beginPath();ctx.arc(-4,-21,1.7,0,Math.PI*2);ctx.arc(4,-21,1.7,0,Math.PI*2);ctx.fill();
+  if(score>=1000){
+    ctx.fillStyle='#ffd84d';ctx.strokeStyle='#9b7210';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(-15,-36);ctx.lineTo(-10,-48);ctx.lineTo(-3,-40);ctx.lineTo(3,-49);ctx.lineTo(10,-40);ctx.lineTo(15,-48);ctx.lineTo(14,-34);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fff3a6';ctx.beginPath();ctx.arc(-10,-47,2,0,Math.PI*2);ctx.arc(3,-48,2,0,Math.PI*2);ctx.arc(15,-47,2,0,Math.PI*2);ctx.fill();
+  }
+  ctx.strokeStyle='#eef3f7';ctx.lineWidth=9;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-24,-3);ctx.lineTo(-39,8);ctx.moveTo(24,-3);ctx.lineTo(39,8);ctx.stroke();
+  ctx.fillStyle='#d5dee6';ctx.beginPath();ctx.arc(-40,9,5,0,Math.PI*2);ctx.arc(40,9,5,0,Math.PI*2);ctx.fill();
+  // 아이템별 고유 시각 효과
+  if(activePowerups.bar){
+    ctx.strokeStyle='rgba(255,209,102,.8)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-8,43,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='#ffd166';ctx.font='900 13px system-ui';ctx.textAlign='center';ctx.fillText('+4',0,-57);
+  }
+  if(activePowerups.magnet){
+    ctx.strokeStyle='rgba(94,203,255,.85)';ctx.lineWidth=3;
+    for(let r=35;r<=58;r+=11){ctx.beginPath();ctx.arc(0,-8,r,-.72,.72);ctx.stroke()}
+    ctx.fillStyle='#5ecbff';ctx.font='900 12px system-ui';ctx.fillText('N   S',0,-64);
+  }
+  if(activePowerups.green){
+    ctx.strokeStyle='rgba(85,230,160,.85)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,-8,49,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='rgba(85,230,160,.18)';ctx.beginPath();ctx.arc(0,-8,44,0,Math.PI*2);ctx.fill();
+  }
+  if(activePowerups.small){
+    ctx.strokeStyle='rgba(197,140,255,.85)';ctx.lineWidth=3;ctx.setLineDash([4,5]);ctx.beginPath();ctx.arc(0,-8,39,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  }
+  if(activePowerups.speed){
+    ctx.strokeStyle='rgba(255,159,104,.7)';ctx.lineWidth=3;
+    for(let j=0;j<3;j++){ctx.beginPath();ctx.moveTo(-42-j*5,4+j*5);ctx.lineTo(-60-j*5,4+j*5);ctx.moveTo(42+j*5,4+j*5);ctx.lineTo(60+j*5,4+j*5);ctx.stroke()}
+  }
+  if(activePowerups.invincible){
+    const remain=activePowerups.invincible;
+    const blink=remain<=1 ? (Math.floor(performance.now()/120)%2===0) : true;
+    if(blink){
+      ctx.strokeStyle='#fff36b';ctx.lineWidth=4;
+      ctx.beginPath();ctx.arc(0,-8,48,0,Math.PI*2);ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  for(const p of particles){ctx.globalAlpha=p.life/p.max;ctx.fillStyle=p.bad?'#ff5f6d':'#55e6a0';ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}
+  ctx.globalAlpha=1;
+
+  if(achievement){
+    ctx.fillStyle='rgba(8,15,34,.95)';rr(W/2-175,82,350,82,18);
+    ctx.strokeStyle='#66e3a5';ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle='#66e3a5';ctx.font='900 14px system-ui';ctx.textAlign='center';ctx.fillText('SPECIAL EVENT',W/2,106);
+    ctx.fillStyle='#fff';ctx.font='900 24px system-ui';ctx.fillText(achievement.text,W/2,139);
+  }
+
+  // active effects
+  const effects=[];
+  if(activePowerups.bar)effects.push('Bar Raising ×2');
+  if(activePowerups.magnet)effects.push('Data Driven');
+  if(activePowerups.green)effects.push('One Team');
+  if(activePowerups.small)effects.push('Innovation');
+  if(activePowerups.speed)effects.push('Customer Focus');
+  if(activePowerups.invincible)effects.push('Perfection');
+  if(effects.length){
+    ctx.fillStyle='rgba(0,0,0,.42)';rr(12,H-142,Math.min(W-24,260),32,10);
+    ctx.fillStyle='#fff';ctx.font='800 13px system-ui';ctx.textAlign='left';ctx.fillText(effects.join(' · '),22,H-121);
+  }
+  ctx.restore();
+}
+function loop(t){if(!running)return;const dt=Math.min(.033,(t-last)/1000);last=t;update(dt);draw();if(running)requestAnimationFrame(loop)}
+addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if(e.key===' '&&!running)startGame()});
+addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false});
+function hold(btn,key){const on=e=>{e.preventDefault();keys[key]=true},off=e=>{e.preventDefault();keys[key]=false};btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointercancel',off);btn.addEventListener('pointerleave',off)}
+hold(document.getElementById('left'),'left');hold(document.getElementById('right'),'right');helpBtn.onclick=(e)=>{e.stopPropagation();helpModal.style.display='flex'};
+helpClose.onclick=()=>helpModal.style.display='none';
+helpModal.addEventListener('click',e=>{if(e.target===helpModal)helpModal.style.display='none'});
+addEventListener('keydown',e=>{if(e.key==='Escape')helpModal.style.display='none'});
+startBtn.onclick=startGame;draw();
+</script></body></html>
